@@ -377,6 +377,12 @@ PAGES.register = async () => {
 
 PAGES.login = async () => {
   const next = safeNext(param('next'));
+  if (me.user && param('switch')) {
+    const was = me.user.email;
+    await sb.auth.signOut(); me.user = null; me.admin = false; me.owned = new Set(); renderNav();
+    const f0 = $('#login-form');
+    if (f0) f0.insertAdjacentHTML('afterbegin', `<div class="alert alert-info"><p>Logged out of <strong>${e(was)}</strong>. Log in with the tutor account to continue.</p></div>`);
+  }
   if (me.user) return go(next);
   const f = $('#login-form'), err = $('#login-err');
   f.addEventListener('submit', async (ev) => {
@@ -661,7 +667,8 @@ PAGES.approve = async () => {
       <form id="key-form"><div id="key-err"></div><label for="akey">Admin key</label>
       <input id="akey" name="akey" type="password" autocomplete="off" required>
       <button class="btn btn-full" type="submit">Continue</button></form>
-      <p class="small">Or <a href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">log in as the tutor</a> to add them without the key. Forgot the key? Set a new one in <a href="/admin.html?tab=settings">Tutor panel → Settings</a>.</p>`);
+      ${me.user && !me.admin ? `<div class="alert"><p>This browser is logged in as <strong>${e(me.user.email)}</strong>, which isn't the tutor account.</p></div>` : ''}
+      <p class="small">Or <a href="/login.html?switch=1&next=${encodeURIComponent(location.pathname + location.search)}">log in as the tutor</a> to add them without the key. Forgot the key? Set a new one in <a href="/admin.html?tab=settings">Tutor panel → Settings</a>.</p>`);
     if (msg) inlineAlert($('#key-err'), msg);
     $('#akey').focus();
     $('#key-form').addEventListener('submit', async (ev) => {
@@ -670,7 +677,7 @@ PAGES.approve = async () => {
       const btn = ev.target.querySelector('button'); btn.disabled = true;
       const { data: p, error } = await sb.rpc('payment_by_token', { pid, tok, akey });
       if (error || !p) { btn.disabled = false; return inlineAlert($('#key-err'), 'Could not check the key. Try again.'); }
-      if (p.error) return p.error.startsWith('badkey') ? askKey(errText(p.error)) : box(`<h1 class="pg-title">Can't open this payment</h1><p>${e(errText(p.error))}</p><p><a class="btn" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Log in as the tutor</a></p>`);
+      if (p.error) return p.error.startsWith('badkey') ? askKey(errText(p.error)) : box(`<h1 class="pg-title">Can't open this payment</h1><p>${e(errText(p.error))}</p><p><a class="btn" href="/login.html?switch=1&next=${encodeURIComponent(location.pathname + location.search)}">Log in as the tutor</a></p>`);
       show(p);
     });
   };
