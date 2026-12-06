@@ -605,6 +605,21 @@ PAGES.pay = async () => {
     location.reload();
   });
   if (location.hash === '#checkout') setTimeout(() => $('#checkout').scrollIntoView(), 50);
+  if (last && last.status === 'pending') {
+    const dest = forP === 'full' ? '/dashboard.html' : '/module.html?m=' + forP.slice(1);
+    const note = $('.alert-info p');
+    if (note) note.insertAdjacentHTML('beforeend', ' <span class="small">Keep this page open: it opens ' + e(lbl) + ' as soon as you\'re added.</span>');
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      const [{ data: own }, { data: pay }] = await Promise.all([
+        sb.from('purchases').select('product').eq('user_id', me.user.id),
+        sb.from('payments').select('status').eq('id', last.id).maybeSingle(),
+      ]);
+      const got = (own || []).some((r) => r.product === forP || r.product === 'full');
+      if (got) { clearInterval(timer); flash('You\'re in! ' + lbl + ' is unlocked, and you can join the members\' space.'); go(dest); }
+      else if (pay && pay.status === 'rejected') { clearInterval(timer); location.reload(); }
+    }, 5000);
+  }
 };
 
 PAGES.legal = async () => {
@@ -636,7 +651,7 @@ PAGES.approve = async () => {
   const pid = Number(param('id')), tok = param('t') || '';
   let akey = '';
   const box = (inner) => { main().innerHTML = `<section class="band"><div class="wrap narrow"><div class="card form">${inner}</div></div></section>`; };
-  const errText = (c) => (c === 'nokey' ? 'No admin key is set yet. Log in, open Tutor panel → Settings and set one first.'
+  const errText = (c) => (c === 'nokey' ? 'No admin key is set yet. Log in as the tutor to add them, and set a key in Tutor panel → Settings for next time.'
     : c === 'locked' ? 'Too many wrong keys for this link, so it is locked. Confirm this payment from the Tutor panel instead.'
     : c && c.startsWith('badkey:') ? `Wrong admin key. ${c.split(':')[1]} ${c.split(':')[1] === '1' ? 'try' : 'tries'} left for this link.`
     : 'This link doesn\'t match a payment. Open the "Add to Space" button from the payment email again, or use the Tutor panel.');
@@ -646,7 +661,7 @@ PAGES.approve = async () => {
       <form id="key-form"><div id="key-err"></div><label for="akey">Admin key</label>
       <input id="akey" name="akey" type="password" autocomplete="off" required>
       <button class="btn btn-full" type="submit">Continue</button></form>
-      <p class="small">Forgot it? Log in and set a new one in <a href="/admin.html?tab=settings">Tutor panel → Settings</a>.</p>`);
+      <p class="small">Or <a href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">log in as the tutor</a> to add them without the key. Forgot the key? Set a new one in <a href="/admin.html?tab=settings">Tutor panel → Settings</a>.</p>`);
     if (msg) inlineAlert($('#key-err'), msg);
     $('#akey').focus();
     $('#key-form').addEventListener('submit', async (ev) => {
@@ -655,7 +670,7 @@ PAGES.approve = async () => {
       const btn = ev.target.querySelector('button'); btn.disabled = true;
       const { data: p, error } = await sb.rpc('payment_by_token', { pid, tok, akey });
       if (error || !p) { btn.disabled = false; return inlineAlert($('#key-err'), 'Could not check the key. Try again.'); }
-      if (p.error) return p.error.startsWith('badkey') ? askKey(errText(p.error)) : box(`<h1 class="pg-title">Can't open this payment</h1><p>${e(errText(p.error))}</p><p><a class="btn" href="/admin.html">Open the Tutor panel</a></p>`);
+      if (p.error) return p.error.startsWith('badkey') ? askKey(errText(p.error)) : box(`<h1 class="pg-title">Can't open this payment</h1><p>${e(errText(p.error))}</p><p><a class="btn" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Log in as the tutor</a></p>`);
       show(p);
     });
   };
@@ -683,6 +698,11 @@ PAGES.approve = async () => {
       done(r.status);
     }));
   };
+  if (me.admin) {
+    const { data: p } = await sb.rpc('payment_by_token', { pid, tok, akey: '' });
+    if (p && !p.error) return show(p);
+    if (p && p.error === 'badlink') return box(`<h1 class="pg-title">Link not valid</h1><p>${e(errText('badlink'))}</p>`);
+  }
   askKey('');
 };
 
