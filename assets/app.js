@@ -390,7 +390,7 @@ PAGES.login = async () => {
     const b = $('button[type=submit]', f); b.disabled = true;
     const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim().toLowerCase(), password: f.password.value });
     b.disabled = false;
-    if (error) { inlineAlert(err, /confirm/i.test(error.message) ? 'Confirm your email first: open the link we sent you.' : 'Wrong email or password.'); return; }
+    if (error) { inlineAlert(err, /confirm/i.test(error.message) ? 'Confirm your email first: open the link we sent you.' : /rate|too many/i.test(error.message) || error.status === 429 ? 'Too many tries. Wait a few minutes, then try again.' : /invalid|credentials/i.test(error.message) ? 'Wrong email or password.' : 'Could not log in: ' + error.message); return; }
     go(next);
   });
 };
