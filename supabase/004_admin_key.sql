@@ -22,7 +22,7 @@ begin
   if char_length(coalesce(new_key, '')) < 8 then raise exception 'Use at least 8 characters.'; end if;
   insert into admin_secret (id, key_hash, updated_at) values (1, crypt(new_key, gen_salt('bf', 10)), now())
   on conflict (id) do update set key_hash = excluded.key_hash, updated_at = now();
-  update payment_tokens set fails = 0;
+  update payment_tokens set fails = 0 where fails > 0;
 end $$;
 
 create or replace function public.admin_key_status() returns timestamptz
