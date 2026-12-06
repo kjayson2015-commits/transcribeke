@@ -240,7 +240,7 @@ const PAGES = {};
 PAGES.space = async () => {
   if (!requireLogin()) return;
   if (!isMember()) {
-    main().innerHTML = `<section class="band"><div class="wrap narrow"><div class="card form"><h1 class="pg-title">Members' space</h1>
+    main().innerHTML = `<section class="band"><div class="wrap narrow"><div class="card form"><a class="side-back" href="/dashboard.html">← Back to my course</a><h1 class="pg-title">Members' space</h1>
       <p>The members' space is where the tutor shares updates, files and answers questions. It opens as soon as you unlock any module.</p>
       <div class="btn-row"><a class="btn" href="/pay.html?for=full#checkout">Unlock Full Course · ${ksh(price('full'))}</a><a class="btn btn-ghost" href="/pay.html?for=m1#checkout">Module 1 · ${ksh(price('m1'))}</a></div></div></div></section>`;
     return;
@@ -249,7 +249,7 @@ PAGES.space = async () => {
   const when = (d) => { const x = new Date(d); const today = new Date().toDateString() === x.toDateString(); return today ? x.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + x.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
   const notifOk = () => 'Notification' in window && Notification.permission === 'granted';
   main().innerHTML = `<section class="band space-band"><div class="wrap space-wrap">
-    <div class="space-head"><div><h1 class="pg-title">Members' space</h1><p class="small">Tutor updates, files and questions for enrolled students. Be kind; no adverts or job-fee offers.</p></div>
+    <div class="space-head"><div><a class="side-back" href="/dashboard.html">← Back to my course</a><h1 class="pg-title">Members' space</h1><p class="small">Tutor updates, files and questions for enrolled students. Be kind; no adverts or job-fee offers.</p></div>
       <button class="btn btn-ghost btn-sm" type="button" id="notif-btn"${!('Notification' in window) ? ' hidden' : ''}>${notifOk() ? 'Notifications on' : 'Enable notifications'}</button></div>
     <div id="ann" class="ann-list" hidden></div>
     <div class="space-card card"><div id="msgs" class="msgs" aria-live="polite"><p class="empty">Loading messages…</p></div>
@@ -692,7 +692,7 @@ PAGES.approve = async () => {
       ? `<h1 class="pg-title">Added to the Space</h1><p><strong>${e(who)}</strong> now has ${e(label(p.product))} and the members' space. They'll see it next time they open the site.</p>${details}<p><a class="btn" href="/space.html">Open the members' space</a></p>`
       : `<h1 class="pg-title">Payment rejected</h1><p>The code from <strong>${e(who)}</strong> was rejected. They'll be asked to check the SMS and try again.</p>${details}`);
     if (p.status !== 'pending') return done(p.status);
-    box(`<h1 class="pg-title">${e(who)} subscribes to ${e(label(p.product))}</h1>
+    box(`<h1 class="pg-title ap-title"><span class="ap-who">${e(who)}</span> subscribes to ${e(label(p.product))}</h1>
       <div class="alert alert-info"><p>Check code <strong class="mono">${e(p.code)}</strong> for ${ksh(p.amount)} in your M-Pesa messages before you confirm.</p></div>
       ${details}<div id="ap-err"></div>
       <p class="acts"><button class="btn" type="button" data-ok="1">Add to Space</button> <button class="btn btn-ghost" type="button" data-ok="0">Reject</button></p>`);

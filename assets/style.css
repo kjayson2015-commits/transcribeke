@@ -613,3 +613,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--terra);box-shadow:0 0
 .wa-float:hover{background:#1ebe5b;color:#fff}
 @media(max-width:560px){.wa-float span{display:none}.wa-float{padding:12px}}
 @media print{.wa-float{display:none}}
+
+/* long names/emails never spill out of cards */
+.pg-title,.card h1,.card h2{overflow-wrap:anywhere}
+.ap-title{font-size:clamp(26px,3.6vw,38px);line-height:1.15}
+.ap-who{display:block;font-size:.72em;font-weight:700;color:var(--terra,#E07A5F);overflow-wrap:anywhere;word-break:break-word}
+.space-head .side-back{display:inline-block;margin-bottom:10px}
+.card .side-back{display:inline-block;margin-bottom:10px}
