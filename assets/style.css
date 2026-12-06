@@ -575,3 +575,41 @@ input:focus,select:focus,textarea:focus{border-color:var(--terra);box-shadow:0 0
 .foot a{color:var(--muted)}
 .foot a:hover{color:var(--terra-text)}
 .foot-note{border-top-color:var(--line);color:var(--muted)}
+
+/* members' space */
+.space-band{padding-top:clamp(24px,4vw,48px)}
+.space-wrap{max-width:900px}
+.space-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.space-head .pg-title{margin-bottom:4px}
+.ann-list{display:grid;gap:10px;margin-bottom:16px}
+.ann{background:var(--warm);border:1px solid light-dark(rgb(224 122 95/.3),rgb(224 122 95/.25));border-radius:16px;padding:14px 16px}
+.ann p{margin:4px 0 0}
+.ann-k{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--terra-text)}
+.space-card{padding:0;overflow:hidden}
+.msgs{height:min(58vh,560px);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.msgs .empty{margin:auto;text-align:center}
+.msg{max-width:min(78%,560px);align-self:flex-start;background:var(--raise);border:1px solid var(--line);border-radius:16px 16px 16px 6px;padding:10px 14px}
+.msg.mine{align-self:flex-end;background:var(--terra-tint);border-color:light-dark(rgb(224 122 95/.3),rgb(224 122 95/.25));border-radius:16px 16px 6px 16px}
+.msg.tutor:not(.mine){background:var(--sand-tint);border-color:light-dark(rgb(242 204 143/.8),rgb(242 204 143/.25))}
+.msg header{display:flex;align-items:baseline;gap:8px;font-size:13px;margin-bottom:2px;flex-wrap:wrap}
+.msg header time{color:var(--muted);font-size:12px}
+.msg p{margin:0;overflow-wrap:anywhere}
+.tutor-tag{background:var(--terra);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.msg-del{margin-left:auto;font-size:12px;color:var(--muted)}
+.msg-del:hover{color:var(--red)}
+.msg-file{margin-top:8px;display:grid;gap:8px;justify-items:start}
+.msg-file img{max-width:100%;max-height:260px;border-radius:12px;border:1px solid var(--line)}
+.composer{border-top:1px solid var(--line);padding:12px;background:var(--soft)}
+.composer textarea{min-height:52px;resize:vertical}
+.cmp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.cmp-tools .chk{font-size:14px}
+.cmp-tools #cmp-send{margin-left:auto}
+.attach{cursor:pointer}
+@media(max-width:560px){.msg{max-width:92%}.msgs{height:62vh;padding:12px}}
+
+/* floating WhatsApp contact */
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:30;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;background:#25D366;color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 10px 24px -8px rgb(37 211 102/.6)}
+.wa-float svg{width:24px;height:24px}
+.wa-float:hover{background:#1ebe5b;color:#fff}
+@media(max-width:560px){.wa-float span{display:none}.wa-float{padding:12px}}
+@media print{.wa-float{display:none}}

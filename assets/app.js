@@ -86,6 +86,7 @@ async function loadPublic() {
   pub = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
 }
 const hasFull = () => me.admin || me.owned.has('full');
+const isMember = () => !!me.user && (me.admin || me.owned.size > 0);
 const canAccess = (m) => !!me.user && (me.admin || me.owned.has('full') || me.owned.has('m' + m));
 function requireLogin() {
   if (me.user) return true;
@@ -99,7 +100,7 @@ function renderNav() {
   const nav = $('#site-nav');
   if (!nav) return;
   const links = me.user
-    ? `<a href="/dashboard.html">My course</a>${me.admin ? '<a href="/admin.html">Tutor panel</a>' : ''}
+    ? `<a href="/dashboard.html">My course</a>${isMember() ? '<a href="/space.html">Members\' space</a>' : ''}${me.admin ? '<a href="/admin.html">Tutor panel</a>' : ''}
        <button class="linkish" type="button" id="logout-btn">Log out</button>
        ${!hasFull() ? '<a class="btn btn-sm" href="/pay.html?for=full">Unlock Full Course</a>' : ''}`
     : `<a href="/#course">Course</a><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a>
@@ -133,14 +134,15 @@ function renderFoot() {
     <div><a class="brand brand-foot" href="/">${logoSvg()}<span>${e(CFG.siteName)}</span></a>
       <p>Practical transcription training for Kenya. We teach skills; we don't sell jobs or accounts.</p></div>
     <div><h4>Course</h4><a href="/#course">Modules</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a><a href="/register.html">Create account</a></div>
-    <div><h4>Help</h4>${wa ? `<a href="https://wa.me/${e(wa)}">WhatsApp +${e(wa)}</a>` : ''}${mail ? `<a href="mailto:${e(mail)}">${e(mail)}</a>` : ''}
+    <div><h4>Help</h4>${wa ? `<a href="https://wa.me/${e(wa)}" rel="noopener">WhatsApp 0${e(wa.slice(3))}</a>` : ''}${mail ? `<a href="mailto:${e(mail)}">${e(mail)}</a>` : ''}
       <a href="/legal.html?p=terms">Terms</a><a href="/legal.html?p=privacy">Privacy</a><a href="/legal.html?p=refunds">Refunds</a></div>
   </div>
-  <p class="foot-note">© ${new Date().getFullYear()} ${e(CFG.siteName)}. Earnings depend on your skill, effort and the platforms you join. Nothing on this site is a job offer.</p>`;
+  <p class="foot-note">© ${new Date().getFullYear()} ${e(CFG.siteName)}. Earnings depend on your skill, effort and the clients you work with. Nothing on this site is a job offer.</p>`;
+  if (wa && !document.querySelector('.wa-float')) document.body.insertAdjacentHTML('beforeend', `<a class="wa-float" href="https://wa.me/${e(wa)}" rel="noopener" aria-label="Chat with us on WhatsApp">${waSvg}<span>WhatsApp</span></a>`);
 }
 
 function pricingCards(selected) {
-  const perks = "<li>Tutor videos showing how it's done</li><li>PDF and Word notes to download</li><li>Free WhatsApp group</li>";
+  const perks = "<li>Tutor videos showing how it's done</li><li>PDF and Word notes to download</li><li>Members' space for updates, files and questions</li>";
   let out = '<div class="price-grid">';
   for (const m of CFG.singleModules) {
     const p = 'm' + m, own = hasFull() || me.owned.has(p);
@@ -151,9 +153,9 @@ function pricingCards(selected) {
   }
   const href = hasFull() ? '/dashboard.html' : me.user ? '/pay.html?for=full#checkout' : '/register.html?for=full';
   out += `<article class="price-card pc-full${selected === 'full' ? ' is-sel' : ''}">${discount() ? `<span class="badge">Save ${discount()}%</span>` : ''}
-    <h3>Full Course</h3><p class="pc-sub">All ${COURSE.length} modules, from basics to finding work</p>
+    <h3>Full Course</h3><p class="pc-sub">All ${COURSE.length} modules of legal transcription, from basics to finding work</p>
     <p class="pc-price">${CFG.fullWas > price('full') ? `<s>${ksh(CFG.fullWas)}</s> ` : ''}<span class="price">${ksh(price('full'))}</span></p>
-    <ul class="ticks"><li>Every module, including AI editing and finding work</li>${perks}<li>Quizzes and a certificate</li></ul>
+    <ul class="ticks"><li>Every module, including AI speech-to-text (transcribing audio and exporting a draft), formatting in specific job templates, audio tests, analysis and evaluation, and markups</li>${perks}</ul>
     <a class="btn btn-full" href="${href}">${hasFull() ? 'Go to my course' : 'Unlock Full Course'}</a></article>`;
   return out + '</div>';
 }
@@ -227,17 +229,120 @@ async function myDone() {
   const { data } = await sb.from('progress').select('lesson_key').eq('user_id', me.user.id);
   return new Set((data || []).map((r) => r.lesson_key));
 }
-async function groupLink() {
-  const { data } = await sb.from('private_settings').select('value').eq('key', 'whatsapp_group').maybeSingle();
-  const g = data ? data.value : '';
-  return g && g.startsWith('https://') ? g : '';
-}
 const waSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+
+const spaceSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4.5"/></svg>';
 
 /* ================= pages ================= */
 const PAGES = {};
 
+/* ---------------- members' space: real-time chat + files ---------------- */
+PAGES.space = async () => {
+  if (!requireLogin()) return;
+  if (!isMember()) {
+    main().innerHTML = `<section class="band"><div class="wrap narrow"><div class="card form"><h1 class="pg-title">Members' space</h1>
+      <p>The members' space is where the tutor shares updates, files and answers questions. It opens as soon as you unlock any module.</p>
+      <div class="btn-row"><a class="btn" href="/pay.html?for=full#checkout">Unlock Full Course · ${ksh(price('full'))}</a><a class="btn btn-ghost" href="/pay.html?for=m1#checkout">Module 1 · ${ksh(price('m1'))}</a></div></div></div></section>`;
+    return;
+  }
+  const linkify = (t) => e(t).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
+  const when = (d) => { const x = new Date(d); const today = new Date().toDateString() === x.toDateString(); return today ? x.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + x.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  const notifOk = () => 'Notification' in window && Notification.permission === 'granted';
+  main().innerHTML = `<section class="band space-band"><div class="wrap space-wrap">
+    <div class="space-head"><div><h1 class="pg-title">Members' space</h1><p class="small">Tutor updates, files and questions for enrolled students. Be kind; no adverts or job-fee offers.</p></div>
+      <button class="btn btn-ghost btn-sm" type="button" id="notif-btn"${!('Notification' in window) ? ' hidden' : ''}>${notifOk() ? 'Notifications on' : 'Enable notifications'}</button></div>
+    <div id="ann" class="ann-list" hidden></div>
+    <div class="space-card card"><div id="msgs" class="msgs" aria-live="polite"><p class="empty">Loading messages…</p></div>
+    <form id="composer" class="composer"><div id="cmp-err"></div>
+      <label for="cmp-text" class="sr">Message</label><textarea id="cmp-text" rows="2" maxlength="4000" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)"></textarea>
+      <div class="cmp-tools"><label class="btn btn-ghost btn-sm attach">Attach file<input type="file" id="cmp-file" hidden></label><span id="cmp-fname" class="small"></span>
+        ${me.admin ? '<label class="chk"><input type="checkbox" id="cmp-ann"> Post as announcement</label>' : ''}
+        <button class="btn btn-sm" type="submit" id="cmp-send">Send</button></div></form></div></div></section>`;
+  const box = $('#msgs'), annBox = $('#ann'), form = $('#composer'), ta = $('#cmp-text'), fileIn = $('#cmp-file');
+  let rows = [];
+  const fileHtml = (r) => r.file_path ? `<div class="msg-file">${/^image\//.test(r.file_type || '') ? `<img alt="${e(r.file_name)}" data-img="${e(r.file_path)}">` : ''}
+      <button class="btn btn-ghost btn-sm" type="button" data-file="${e(r.file_path)}" data-name="${e(r.file_name || '')}">⬇ ${e(r.file_name || 'File')}${r.file_size ? ' · ' + humanSize(r.file_size) : ''}</button></div>` : '';
+  const msgHtml = (r) => `<article class="msg${r.user_id === me.user.id ? ' mine' : ''}${r.from_tutor ? ' tutor' : ''}" data-id="${r.id}">
+      <header><strong>${e(r.author_name)}</strong>${r.from_tutor ? '<span class="tutor-tag">Tutor</span>' : ''}<time>${e(when(r.created_at))}</time>
+      ${(r.user_id === me.user.id || me.admin) ? `<button class="linkish msg-del" type="button" data-del="${r.id}" aria-label="Delete message">Delete</button>` : ''}</header>
+      ${r.body ? `<p>${linkify(r.body)}</p>` : ''}${fileHtml(r)}</article>`;
+  const loadImages = (root) => root.querySelectorAll('img[data-img]').forEach(async (im) => {
+    const { data } = await sb.storage.from('space').createSignedUrl(im.dataset.img, 3600); if (data) im.src = data.signedUrl; im.removeAttribute('data-img');
+  });
+  const render = () => {
+    const anns = rows.filter((r) => r.announcement).slice(-3).reverse();
+    annBox.hidden = !anns.length;
+    annBox.innerHTML = anns.map((r) => `<div class="ann"><span class="ann-k">Announcement · ${e(when(r.created_at))}</span>${r.body ? `<p>${linkify(r.body)}</p>` : ''}${fileHtml(r)}</div>`).join('');
+    box.innerHTML = rows.length ? rows.map(msgHtml).join('') : '<p class="empty">No messages yet. Say hello, or ask your first question.</p>';
+    loadImages(main()); box.scrollTop = box.scrollHeight;
+  };
+  const { data, error } = await sb.from('space_messages').select('*').order('created_at', { ascending: false }).limit(200);
+  if (error) { box.innerHTML = '<p class="empty">Could not load messages. Refresh to try again.</p>'; return; }
+  rows = (data || []).reverse(); render();
+
+  let unread = 0; const baseTitle = document.title;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; document.title = baseTitle; } });
+  sb.channel('space-messages')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'space_messages' }, (pl) => {
+      const r = pl.new; if (rows.some((x) => x.id === r.id)) return;
+      rows.push(r); render();
+      if (r.user_id !== me.user.id && document.hidden) {
+        unread++; document.title = `(${unread}) ${baseTitle}`;
+        if (notifOk()) { try { new Notification(r.from_tutor ? `${r.author_name} (Tutor)` : r.author_name, { body: r.body ? r.body.slice(0, 120) : (r.file_name || 'Sent a file'), icon: '/assets/favicon.svg' }); } catch (_) { /* some browsers block page notifications */ } }
+      }
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'space_messages' }, (pl) => { rows = rows.filter((x) => x.id !== pl.old.id); render(); })
+    .subscribe();
+
+  const nb = $('#notif-btn');
+  if (nb) nb.addEventListener('click', async () => { const p = await Notification.requestPermission(); nb.textContent = p === 'granted' ? 'Notifications on' : 'Notifications blocked'; });
+  fileIn.addEventListener('change', () => { $('#cmp-fname').textContent = fileIn.files[0] ? fileIn.files[0].name : ''; });
+  ta.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const body = ta.value.trim(), file = fileIn.files[0], err = $('#cmp-err'), send = $('#cmp-send');
+    if (!body && !file) return;
+    inlineAlert(err, '');
+    send.disabled = true; send.textContent = file ? 'Uploading…' : 'Sending…';
+    const row = { body: body || null };
+    if (file) {
+      if (file.size > 25 * 1024 * 1024) { send.disabled = false; send.textContent = 'Send'; return inlineAlert(err, 'Files can be up to 25 MB. For long videos, share a YouTube (Unlisted) link instead.'); }
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
+      const rand = Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => x.toString(16).padStart(2, '0')).join('');
+      const path = `${me.user.id}/${rand}.${ext}`;
+      const up = await sb.storage.from('space').upload(path, file, { contentType: file.type || undefined });
+      if (up.error) { send.disabled = false; send.textContent = 'Send'; return inlineAlert(err, 'Upload failed: ' + up.error.message); }
+      Object.assign(row, { file_path: path, file_name: file.name.slice(0, 190), file_size: file.size, file_type: file.type || null });
+    }
+    const annEl = $('#cmp-ann'); if (annEl && annEl.checked) row.announcement = true;
+    const { data: ins, error: e2 } = await sb.from('space_messages').insert(row).select().single();
+    send.disabled = false; send.textContent = 'Send';
+    if (e2) return inlineAlert(err, e2.message);
+    ta.value = ''; fileIn.value = ''; $('#cmp-fname').textContent = ''; if (annEl) annEl.checked = false;
+    if (ins && !rows.some((x) => x.id === ins.id)) { rows.push(ins); render(); }
+  });
+  main().addEventListener('click', async (ev) => {
+    const f = ev.target.closest('[data-file]'), d = ev.target.closest('[data-del]');
+    if (f) {
+      const { data: u } = await sb.storage.from('space').createSignedUrl(f.dataset.file, 600, { download: f.dataset.name || true });
+      if (u) location.href = u.signedUrl; else alert('Could not open the file. Refresh and try again.');
+    }
+    if (d) {
+      if (!confirm('Delete this message?')) return;
+      const r = rows.find((x) => x.id === Number(d.dataset.del));
+      const { error: e3 } = await sb.from('space_messages').delete().eq('id', Number(d.dataset.del));
+      if (e3) return alert(e3.message);
+      if (r && r.file_path) await sb.storage.from('space').remove([r.file_path]);
+      rows = rows.filter((x) => x.id !== Number(d.dataset.del)); render();
+    }
+  });
+};
+
 PAGES.home = async () => {
+  const cl = $('#curr-list');
+  if (cl) cl.innerHTML = COURSE.map((md) => `<li class="curr-row"><div class="curr-n"><span>Module</span><b>${md.n}</b></div>
+    <div class="curr-main"><h3>${e(md.title)}</h3><p>${e(md.blurb)}</p><ul class="curr-lessons">${md.lessons.map((l) => `<li>${e(l.t)}</li>`).join('')}</ul></div>
+    <div class="curr-tag">${single(md.n) ? `<span class="tag tag-blue">${ksh(price('m' + md.n))} or in Full Course</span>` : '<span class="tag">Full Course</span>'}</div></li>`).join('');
   const pc = $('#pricing-cards'); if (pc) pc.innerHTML = pricingCards();
   if (me.user) {
     const full = hasFull() ? '/dashboard.html' : '/pay.html?for=full#checkout';
@@ -311,11 +416,10 @@ PAGES.reset = async () => {
 
 PAGES.dashboard = async () => {
   if (!requireLogin()) return;
-  const [done, scoresR, countsR, group] = await Promise.all([
+  const [done, scoresR, countsR] = await Promise.all([
     myDone(),
     sb.from('quiz_scores').select('module_id,score,total').eq('user_id', me.user.id),
     sb.rpc('resource_counts'),
-    groupLink(),
   ]);
   const scores = Object.fromEntries((scoresR.data || []).map((r) => [r.module_id, r]));
   const counts = {}; (countsR.data || []).forEach((r) => { (counts[r.module_id] = counts[r.module_id] || {})[r.kind] = r.n; });
@@ -336,9 +440,9 @@ PAGES.dashboard = async () => {
   } else {
     lead = `<p class="lead">${doneCount ? `You've finished ${doneCount} of ${keys.length} steps in your unlocked modules.` : (open.length === 1 ? `Module ${open[0]} is unlocked.` : `${open.length} modules are unlocked.`) + ' Start with the first lesson.'}</p>`;
     if (next) lead += `<a class="btn" href="/module.html?m=${next[0]}&i=${e(next[1].i)}">${doneCount ? 'Continue' : 'Start'}: ${e(next[1].t)}</a>`;
-    else if (allDone) lead += '<a class="btn" href="/certificate.html">View your certificate</a>';
+    else if (allDone) lead += '<p>You have finished every module. Well done. Keep practising with the exercises and watch the members\' space for new material.</p>';
     else if (!hasFull()) lead += '<a class="btn" href="/pay.html?for=full#checkout">Unlock Full Course to continue</a>';
-    else lead += `<p>All steps done. Score at least ${PASS}% on every quiz to get your certificate.</p>`;
+    else lead += `<p>All steps done. Aim for at least ${PASS}% on every quiz; you can retake them any time.</p>`;
   }
   const cards = COURSE.map((md) => {
     const m = md.n, items = moduleItems(m), acc = canAccess(m), d = items.filter((it) => done.has(it.key)).length, s = scores[m], c = counts[m] || {};
@@ -353,7 +457,7 @@ PAGES.dashboard = async () => {
   }).join('');
   main().innerHTML = `<section class="band dash-top"><div class="wrap dash-grid"><div><h1>Habari, ${e(first)}</h1>${lead}</div>
     <div class="dash-side">${open.length ? `<div class="meter-card" aria-label="Progress"><div class="meter-num">${pct}%</div><div class="meter"><span style="width:${pct}%"></span></div><p>of your unlocked lessons done</p></div>` : ''}
-    ${open.length && group ? `<a class="wa-card" href="${e(group)}" rel="noopener">${waSvg}<span><strong>Join the free WhatsApp group</strong><br>Ask the tutor and other students questions</span></a>` : ''}</div></div></section>
+    ${isMember() ? `<a class="wa-card" href="/space.html">${spaceSvg}<span><strong>Open the members' space</strong><br>Tutor updates, files and questions in one place</span></a>` : ''}</div></div></section>
     <section class="band"><div class="wrap mod-grid">${cards}</div></section>`;
 };
 
@@ -365,11 +469,10 @@ PAGES.module = async () => {
   const items = moduleItems(m), i = param('i') || '';
   const pos = items.findIndex((it) => it.i === i), cur = pos >= 0 ? items[pos] : null;
   const nextUrl = items[pos + 1] ? `/module.html?m=${m}&i=${items[pos + 1].i}` : '/dashboard.html';
-  const [contentR, done, resR, group] = await Promise.all([
+  const [contentR, done, resR] = await Promise.all([
     sb.from('modules_content').select('lessons,practice').eq('module_id', m).maybeSingle(),
     myDone(),
     cur ? Promise.resolve({ data: [] }) : sb.from('resources').select('*').eq('module_id', m).order('sort').order('id'),
-    groupLink(),
   ]);
   const content = contentR.data || { lessons: [], practice: [] };
   document.title = (cur ? cur.t : md.title) + ' · Module ' + m + ' · ' + CFG.siteName;
@@ -378,7 +481,7 @@ PAGES.module = async () => {
     <h2 class="side-title"><a href="/module.html?m=${m}">${e(md.title)}</a></h2><ol class="side-list">
     <li class="${cur ? '' : 'is-cur'}"><a href="/module.html?m=${m}"><span class="dot"></span>Tutor videos and notes</a></li>
     ${items.map((it) => `<li class="${done.has(it.key) ? 'is-done' : ''}${cur && cur.key === it.key ? ' is-cur' : ''}"><a href="/module.html?m=${m}&i=${e(it.i)}"><span class="dot"></span>${e(it.t)}<small>${it.min} min</small></a></li>`).join('')}
-    </ol>${group ? `<a class="side-wa" href="${e(group)}" rel="noopener">WhatsApp group</a>` : ''}</aside>`;
+    </ol><a class="side-wa" href="/space.html">Members' space</a></aside>`;
 
   const markDone = async () => {
     if (!done.has(cur.key)) await sb.from('progress').insert({ lesson_key: cur.key });
@@ -394,7 +497,7 @@ PAGES.module = async () => {
         : emb ? `<div class="embed"><iframe src="${e(emb)}" title="${e(v.title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
           : `<a class="btn btn-ghost" href="${e(v.url)}" rel="noopener" target="_blank">Watch video</a>`;
       return `<figure class="video">${inner}<figcaption>${e(v.title)}</figcaption></figure>`;
-    }).join('') : '<p class="empty">The tutor hasn\'t posted videos for this module yet. They\'ll appear here, and you\'ll be told in the WhatsApp group.</p>';
+    }).join('') : '<p class="empty">The tutor hasn\'t posted videos for this module yet. They\'ll appear here, and you\'ll be told in the members\' space.</p>';
     const fl = files.length ? '<ul class="files">' + files.map((f) => `<li>${fileIcon(f.kind)}<span class="f-name">${e(f.title)}<small>${e(KINDS[f.kind] ? KINDS[f.kind].label : 'Link')}${f.size_bytes ? ' · ' + humanSize(f.size_bytes) : ''}</small></span>
       ${f.file_path ? `${f.kind === 'pdf' ? `<button class="btn btn-ghost btn-sm" type="button" data-open="${e(f.file_path)}">Open</button>` : ''}<button class="btn btn-sm" type="button" data-dl="${e(f.file_path)}" data-name="${e(f.orig_name || '')}">Download</button>`
         : `<a class="btn btn-sm" href="${e(f.url)}" rel="noopener" target="_blank">Open</a>`}</li>`).join('') + '</ul>'
@@ -468,7 +571,7 @@ PAGES.pay = async () => {
   if (me.owned.has(forP)) return go('/dashboard.html');
   const pr = price(forP), lbl = label(forP);
   const manualOn = !!(pub.pay_number || '').trim();
-  const till = pub.pay_method === 'Till';
+  const till = pub.pay_method === 'Till', send = pub.pay_method === 'Send Money';
   const wa = waLink(pub.support_whatsapp);
   const { data: lastR } = await sb.from('payments').select('*').eq('user_id', me.user.id).eq('product', forP).eq('method', 'manual').order('id', { ascending: false }).limit(1);
   const last = lastR && lastR[0];
@@ -479,8 +582,8 @@ PAGES.pay = async () => {
         <p class="pc-price">${forP === 'full' && CFG.fullWas > pr ? `<s>${ksh(CFG.fullWas)}</s> ` : ''}<span class="price">${ksh(pr)}</span></p><p class="small">One payment. Access stays on your account.</p></div>
       <div class="pay-col">
       ${manualOn ? `<div class="card form"><h2>Pay with M-Pesa</h2><ol class="mpesa-steps">
-          <li>M-Pesa → Lipa na M-Pesa → ${till ? 'Buy Goods and Services' : 'Pay Bill'}</li>
-          ${till ? `<li>Till number <strong class="mono">${e(pub.pay_number)}</strong></li>` : `<li>Business number <strong class="mono">${e(pub.pay_number)}</strong></li><li>Account number <strong class="mono">${e(pub.pay_account || 'ONLINEWORK')}</strong></li>`}
+          <li>${send ? 'M-Pesa → Send Money' : 'M-Pesa → Lipa na M-Pesa → ' + (till ? 'Buy Goods and Services' : 'Pay Bill')}</li>
+          ${send ? `<li>Phone number <strong class="mono">${e(pub.pay_number)}</strong></li>` : till ? `<li>Till number <strong class="mono">${e(pub.pay_number)}</strong></li>` : `<li>Business number <strong class="mono">${e(pub.pay_number)}</strong></li><li>Account number <strong class="mono">${e(pub.pay_account || 'ONLINEWORK')}</strong></li>`}
           <li>Amount <strong class="mono">${ksh(pr)}</strong>${pub.pay_name ? ` to <strong>${e(pub.pay_name)}</strong>` : ''}</li><li>Enter the code from the confirmation SMS</li></ol>
           ${last && last.status === 'pending' ? `<div class="alert alert-info"><p>We received code <strong class="mono">${e(last.mpesa_receipt)}</strong> and are checking it. The tutor usually confirms within a few hours.</p></div>`
             : last && last.status === 'rejected' ? `<div class="alert"><p>We couldn't match code <strong class="mono">${e(last.mpesa_receipt)}</strong> to a payment. Check the SMS and try again.</p></div>` : ''}
@@ -489,6 +592,7 @@ PAGES.pay = async () => {
             <button class="btn btn-ghost btn-full" type="submit">Submit code</button></form></div>`
         : `<div class="card form pay-soon"><h2>Pay the tutor directly</h2><p>Message the tutor on WhatsApp to pay for <strong>${e(lbl)}</strong> and get access unlocked on your account.</p>
           ${wa ? `<a class="btn btn-full" href="https://wa.me/${e(wa)}?text=${encodeURIComponent('Hello, I want to unlock ' + lbl + ' (' + ksh(pr) + '). My account email: ' + me.user.email)}">Message the tutor on WhatsApp</a>` : '<p class="small">Contact details will appear here soon.</p>'}</div>`}
+      ${manualOn && wa ? `<p class="small">Questions about paying? <a href="https://wa.me/${e(wa)}?text=${encodeURIComponent('Hello, I have a question about paying for ' + lbl + '. My account email: ' + me.user.email)}" rel="noopener">Message us on WhatsApp</a>.</p>` : ''}
       <p class="small">Paying means you accept the <a href="/legal.html?p=terms">terms</a> and <a href="/legal.html?p=refunds">refund policy</a>.</p></div></div></section>`;
   const cf = $('#code-form');
   if (cf) cf.addEventListener('submit', async (ev) => {
@@ -503,37 +607,17 @@ PAGES.pay = async () => {
   if (location.hash === '#checkout') setTimeout(() => $('#checkout').scrollIntoView(), 50);
 };
 
-PAGES.certificate = async () => {
-  const code = param('c');
-  let row = null;
-  if (code) { const { data } = await sb.rpc('verify_certificate', { cert_code: code }); row = data; }
-  else {
-    if (!requireLogin()) return;
-    const { data } = await sb.rpc('get_certificate');
-    if (!data) { flash('Finish every module and pass each quiz to get your certificate.', 'info'); return go('/dashboard.html'); }
-    row = data;
-  }
-  if (!row) { main().innerHTML = '<section class="band"><div class="wrap"><h1 class="pg-title">Certificate not found</h1><p>Check the code and try again.</p></div></section>'; return; }
-  const d = new Date(row.issued_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  main().innerHTML = `<section class="band"><div class="cert"><div class="cert-in"><p class="cert-k">Certificate of completion</p><h1>${e(row.name)}</h1>
-    <p>has completed all ${COURSE.length} modules of the <strong>${e(CFG.siteName)} Transcription Course</strong>, passing every module quiz with at least ${PASS}%.</p>
-    <p class="cert-mods">${e(COURSE.map((x) => x.title).join(' · '))}</p>
-    <div class="cert-foot"><span>Issued ${e(d)}</span><span>Code <strong class="mono">${e(row.code)}</strong></span></div>
-    <p class="small">This certificate shows course completion. It is not a job offer or a professional licence. Check it at ${e(location.origin)}/certificate.html?c=${e(row.code)}</p></div></div>
-    <p class="cert-actions noprint"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></p></section>`;
-};
-
 PAGES.legal = async () => {
   const p = ['terms', 'privacy', 'refunds'].includes(param('p')) ? param('p') : 'terms';
   const site = e(CFG.siteName), mail = e(pub.support_email || '');
   const byMail = mail ? ` by writing to ${mail}` : '', atMail = mail ? ` at ${mail}` : '';
   const pages = {
     terms: ['Terms of use', `<p>These terms apply to everyone who creates an account on ${site}.</p>
-      <h2>What you get</h2><p>Paying unlocks the module(s) you chose: lessons, tutor videos, PDF and Word notes, practice exercises and quizzes, plus an invitation to the student WhatsApp group. The Full Course unlocks every module.</p>
+      <h2>What you get</h2><p>Paying unlocks the module(s) you chose: lessons, tutor videos, PDF and Word notes, practice exercises and quizzes, plus access to the members' space. The Full Course unlocks every module.</p>
       <h2>What we don't promise</h2><p>${site} teaches transcription skills. We do not offer jobs, guarantee that any platform will accept you, or guarantee any income. Your results depend on your practice, your test results and the platforms or clients you work with.</p>
       <h2>Your account</h2><p>Accounts are for one person. Don't share your login or re-share course videos and files; accounts that do may be closed without a refund.</p>
-      <h2>Behaviour in the WhatsApp group</h2><p>Be respectful. No advertising, no selling or renting platform accounts, and no "registration fee" job offers. The tutor may remove anyone who breaks these rules.</p>
-      <h2>Changes</h2><p>We may update lessons and materials to keep them current. We'll tell students about important changes in the WhatsApp group.</p>`],
+      <h2>Behaviour in the members' space</h2><p>Be respectful. No advertising, no selling or renting platform accounts, and no "registration fee" job offers. The tutor may remove anyone who breaks these rules.</p>
+      <h2>Changes</h2><p>We may update lessons and materials to keep them current. We'll tell students about important changes in the members' space.</p>`],
     privacy: ['Privacy', `<p>We collect only what we need to run the course: your name, email, phone number, your password (stored securely by our login provider, Supabase), your payments and your course progress.</p>
       <ul><li>We use your phone number to match M-Pesa payments and to contact you about the course.</li><li>We don't sell your data or share it with advertisers.</li>
       <li>Payments are made through Safaricom M-Pesa; we never see your M-Pesa PIN.</li><li>You can ask us to correct or delete your data at any time${byMail}.</li></ul>
@@ -712,25 +796,19 @@ PAGES.admin = async () => {
   }
 
   if (tab === 'settings') {
-    const { data: priv } = await sb.from('private_settings').select('key,value');
-    const pv = Object.fromEntries((priv || []).map((r) => [r.key, r.value]));
     shell(`<form class="card form" id="set-form"><h2>Payments and contacts</h2><div id="set-err"></div>
-      <div class="grid2"><div><label for="s-method">M-Pesa type</label><select id="s-method" name="pay_method"><option${pub.pay_method !== 'Till' ? ' selected' : ''}>Paybill</option><option${pub.pay_method === 'Till' ? ' selected' : ''}>Till</option></select></div>
-      <div><label for="s-number">Paybill or Till number</label><input id="s-number" name="pay_number" class="mono" value="${e(pub.pay_number || '')}" placeholder="Leave empty to use WhatsApp only"></div></div>
+      <div class="grid2"><div><label for="s-method">M-Pesa type</label><select id="s-method" name="pay_method">${['Send Money', 'Paybill', 'Till'].map((o) => `<option${(pub.pay_method || 'Send Money') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div><label for="s-number">Phone, Paybill or Till number</label><input id="s-number" name="pay_number" class="mono" value="${e(pub.pay_number || '')}" placeholder="Leave empty to use WhatsApp only"></div></div>
       <div class="grid2"><div><label for="s-account">Paybill account number</label><input id="s-account" name="pay_account" class="mono" value="${e(pub.pay_account || 'ONLINEWORK')}"></div>
       <div><label for="s-name">Business name students see on M-Pesa</label><input id="s-name" name="pay_name" value="${e(pub.pay_name || '')}"></div></div>
       <div class="grid2"><div><label for="s-wa">Support WhatsApp number</label><input id="s-wa" name="support_whatsapp" value="${e(pub.support_whatsapp || '')}" placeholder="2547XXXXXXXX"></div>
       <div><label for="s-mail">Support email</label><input id="s-mail" name="support_email" type="email" value="${e(pub.support_email || '')}"></div></div>
-      <label for="s-group">Student WhatsApp group invite link (only students who paid see it)</label><input id="s-group" name="whatsapp_group" type="url" value="${e(pv.whatsapp_group || '')}" placeholder="https://chat.whatsapp.com/…">
       <button class="btn" type="submit">Save settings</button></form>`);
     const f = $('#set-form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const g = f.whatsapp_group.value.trim();
-      if (g && !/^https:\/\/chat\.whatsapp\.com\//.test(g)) return inlineAlert($('#set-err'), 'The group link should start with https://chat.whatsapp.com/');
       const keys = ['pay_method', 'pay_number', 'pay_account', 'pay_name', 'support_whatsapp', 'support_email'];
-      const res = await Promise.all([...keys.map((k) => sb.from('public_settings').update({ value: f[k].value.trim() }).eq('key', k)),
-        sb.from('private_settings').update({ value: g }).eq('key', 'whatsapp_group')]);
+      const res = await Promise.all(keys.map((k) => sb.from('public_settings').update({ value: f[k].value.trim() }).eq('key', k)));
       const bad = res.find((r) => r.error);
       if (bad) return inlineAlert($('#set-err'), bad.error.message);
       flash('Settings saved.'); location.reload();
