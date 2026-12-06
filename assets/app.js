@@ -45,12 +45,12 @@ const humanSize = (b) => { if (!b) return ''; const u = ['B', 'KB', 'MB', 'GB'];
 const KINDS = { video: { label: 'Video', ext: ['mp4', 'webm', 'mov', 'm4v'] }, pdf: { label: 'PDF', ext: ['pdf'] }, doc: { label: 'Word', ext: ['doc', 'docx'] }, audio: { label: 'Audio', ext: ['mp3', 'wav', 'm4a', 'ogg'] } };
 
 function logoSvg() {
-  return '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1640d6"/>'
+  return '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2563eb"/>'
     + '<g fill="#fff"><rect x="6" y="13" width="3" height="6" rx="1.5"/><rect x="11" y="8" width="3" height="16" rx="1.5"/>'
     + '<rect x="16" y="11" width="3" height="10" rx="1.5"/></g><rect x="21" y="6" width="3" height="20" rx="1.5" fill="#ffd84d"/></svg>';
 }
 function fileIcon(kind) {
-  const c = { video: '#1640d6', pdf: '#e5402a', doc: '#2b6cff', audio: '#0b0c10', link: '#1640d6' }[kind] || '#0b0c10';
+  const c = { video: '#2563eb', pdf: '#e5402a', doc: '#3b82f6', audio: '#0b0c10', link: '#2563eb' }[kind] || '#0b0c10';
   const t = { video: 'MP4', pdf: 'PDF', doc: 'DOC', audio: 'MP3', link: 'LINK' }[kind] || 'FILE';
   return '<svg class="ficon" viewBox="0 0 36 44" aria-hidden="true"><path d="M3 1h22l10 10v30a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#fff" stroke="#d5d9e4"/>'
     + '<path d="M25 1v8a2 2 0 0 0 2 2h8" fill="#eef1f7" stroke="#d5d9e4"/><rect x="0" y="24" width="30" height="12" rx="2" fill="' + c + '"/>'
@@ -109,7 +109,19 @@ function renderNav() {
   nav.innerHTML = `<div class="nav-in">
     <a class="brand" href="/">${logoSvg()}<span>${e(CFG.siteName)}</span></a>
     <button class="nav-btn" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
-    <nav id="nav-links" class="nav-links">${links}</nav></div>`;
+    <nav id="nav-links" class="nav-links">${links}</nav>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch between light and dark mode" title="Light / dark mode">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button></div>`;
+  const tb = $('#theme-btn', nav);
+  tb.addEventListener('click', () => {
+    const root = document.documentElement;
+    const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('ow_theme', next); } catch (_) { /* storage off: still switches for this page */ }
+  });
   const btn = $('.nav-btn', nav), list = $('#nav-links', nav);
   btn.addEventListener('click', () => { const o = list.classList.toggle('open'); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
   const lo = $('#logout-btn', nav);
