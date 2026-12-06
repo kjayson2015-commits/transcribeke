@@ -413,3 +413,134 @@ pre.sample{background:#fff;color:#0b0c10;border:1px solid #e2e6ef;border-radius:
 :root[data-theme=dark] .theme-btn .moon{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .theme-btn .sun{display:block}:root:not([data-theme=light]) .theme-btn .moon{display:none}}
 .pc-full{background:var(--grad)}
+
+/* =====================================================================
+   THEME v4 — near-black dashboard look: neutral greys, white type,
+   soft green accent, glowing highlight cards. Dark is the default;
+   light mode is the same design on white.
+   ===================================================================== */
+:root{
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#ededed);--muted:light-dark(#666666,#a1a1a1);
+--line:light-dark(#e5e5e5,#1f1f1f);--soft:light-dark(#fafafa,#0a0a0a);--card:light-dark(#ffffff,#0a0a0a);
+--raise:light-dark(#f5f5f5,#141414);--raise2:light-dark(#ebebeb,#1c1c1c);
+--blue:#10b981;--blue-ink:light-dark(#059669,#34d399);--blue-deep:#047857;--sky:#34d399;--accent:#34d399;
+--glow:linear-gradient(90deg,light-dark(rgb(16 185 129/.13),rgb(16 185 129/.20)) 0%,light-dark(rgb(16 185 129/.04),rgb(16 185 129/.06)) 55%,transparent 100%);
+--glow-line:light-dark(rgb(16 185 129/.38),rgb(52 211 153/.30));
+--btn-bg:light-dark(#0a0a0a,#fafafa);--btn-ink:light-dark(#ffffff,#0a0a0a);--btn-hover:light-dark(#262626,#d4d4d4);
+--black:light-dark(#0a0a0a,#000000);--r:16px;--shadow:none}
+
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand,.faq summary,.price,.curr-n b,.res-score b,.ed-notes .acc b,.how li::before,.meter-num,.score strong,.stats span{font-family:Inter,system-ui,sans-serif}
+h1,h2,h3{font-weight:600;letter-spacing:-.035em}
+.brand{font-weight:600;font-size:19px;letter-spacing:-.02em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--blue-ink)}
+
+/* buttons: solid white-on-black (inverts in light mode), subtle outlines */
+.btn{border-radius:10px;border:1px solid var(--btn-bg);background:var(--btn-bg);color:var(--btn-ink);font-weight:600}
+.btn:hover{background:var(--btn-hover);border-color:var(--btn-hover);color:var(--btn-ink)}
+.btn-ghost,.btn-line{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn-ghost:hover,.btn-line:hover{background:var(--raise);border-color:var(--raise2);color:var(--ink)}
+.btn-dark{background:var(--raise);border:1px solid var(--line);color:var(--ink)}
+.btn-dark:hover{background:var(--raise2);border-color:var(--raise2);color:var(--ink)}
+.btn-white{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-ink)}
+.btn-white:hover{background:var(--btn-hover);border-color:var(--btn-hover);color:var(--btn-ink)}
+.btn-danger{background:transparent;border:1px solid var(--line);color:var(--red)}
+
+/* nav + toggle */
+.nav{background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.nav-btn,.theme-btn{background:var(--raise);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.theme-btn:hover{border-color:var(--glow-line);color:var(--accent)}
+.nav-links a.btn{color:var(--btn-ink)}
+
+/* hero: black with a soft green glow at the top */
+.hero{background:radial-gradient(55% 60% at 50% 0%,light-dark(rgb(16 185 129/.14),rgb(16 185 129/.22)) 0%,transparent 70%),var(--bg);color:var(--ink)}
+.hero-sub,.hero-price{color:var(--muted)}
+.hero-price strong{color:var(--ink)}
+
+/* editor picture */
+.editor{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 30px 80px -30px light-dark(rgb(16 185 129/.25),rgb(16 185 129/.35))}
+.ed-bar{background:var(--raise);border-bottom:1px solid var(--line)}
+.ed-bar span{background:var(--raise2)}
+.ed-bar em{color:var(--muted)}
+.wave{background:#050505;fill:#333}
+.wave .played{fill:var(--accent)}
+.ed-lines li::before{color:var(--muted)}
+.ed-lines time{color:var(--blue-ink)}
+.ed-lines ins{color:var(--ink)}
+.ed-notes{background:var(--soft);border-left:1px dashed var(--line);color:var(--muted)}
+.ed-notes b{color:var(--ink)}
+.ed-notes .acc{border-color:var(--accent)}
+.ed-notes .acc b{color:var(--accent)}
+@media(max-width:820px){.ed-notes{border-top:1px dashed var(--line);border-left:0}}
+
+/* surfaces */
+.band-soft{background:var(--soft);border-block:1px solid var(--line)}
+.band-ink{background:var(--soft);color:var(--ink);border-block:1px solid var(--line)}
+.honest h2,.honest-grid h3{color:var(--ink)}
+.honest-grid p{color:var(--muted)}
+.honest-grid div{border-top:1px solid var(--glow-line);padding-top:18px}
+.band-blue{background:var(--bg);color:var(--ink)}
+.cta-in{background:var(--glow);border:1px solid var(--glow-line);border-radius:24px;padding:clamp(28px,4vw,48px)}
+.cta-in h2{color:var(--ink)}
+.card,.price-card,.how li,.mod-card,.meter-card,.stats div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.inc-grid>div{padding:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.inc-grid svg{stroke:var(--accent);width:44px;height:44px;padding:9px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
+.sheet{background:var(--raise);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--accent)}
+
+/* curriculum */
+.curr{border-top:1px solid var(--line)}
+.curr-n b{color:var(--blue-ink);font-weight:600;letter-spacing:-.04em}
+.curr-lessons li{background:var(--raise);border:1px solid var(--line)}
+.tag{border-radius:8px}
+.tag-blue{background:light-dark(#ecfdf5,rgb(16 185 129/.12));border-color:var(--glow-line);color:var(--blue-ink)}
+
+/* how-it-works step tiles */
+.how li::before{width:44px;height:44px;border-radius:12px;background:var(--raise);border:1px solid var(--glow-line);color:var(--accent);font-weight:600}
+
+/* pricing: featured card glows like the screenshot's active card */
+.price{font-weight:600;letter-spacing:-.04em}
+.pc-full{background:var(--glow),var(--card);color:var(--ink);border:1px solid var(--glow-line);border-radius:24px}
+.pc-full .pc-sub,.pc-full .pc-price s{color:var(--muted)}
+.pc-full .btn{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-ink)}
+.pc-full .btn:hover{background:var(--btn-hover);border-color:var(--btn-hover);color:var(--btn-ink)}
+.ticks li::before,.pc-full .ticks li::before{border-color:var(--accent)}
+.badge{background:light-dark(#ecfdf5,#052e1f);color:var(--blue-ink);border:1px solid var(--glow-line);transform:none;border-radius:8px}
+.is-sel{outline:2px solid var(--accent);outline-offset:3px}
+
+/* faq */
+.faq summary{font-weight:600;font-size:18px;letter-spacing:-.01em}
+.faq summary::after{color:var(--muted)}
+
+/* forms */
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:var(--card);border:1px solid var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--glow-line);box-shadow:0 0 0 3px light-dark(rgb(16 185 129/.15),rgb(52 211 153/.15))}
+.form-band{background:radial-gradient(50% 50% at 50% 0%,light-dark(rgb(16 185 129/.08),rgb(16 185 129/.12)),transparent 70%),var(--bg)}
+.steps-mini li{border-radius:8px}
+.steps-mini .on{background:light-dark(#ecfdf5,rgb(16 185 129/.12));border-color:var(--glow-line);color:var(--blue-ink)}
+
+/* app pages */
+.flash{background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--accent)}
+.alert-info{background:var(--soft);border-color:var(--accent)}
+.dash-top{background:radial-gradient(50% 70% at 20% 0%,light-dark(rgb(16 185 129/.08),rgb(16 185 129/.14)),transparent 70%),var(--bg);border-bottom:1px solid var(--line)}
+.meter{background:var(--raise2)}
+.meter span{background:linear-gradient(90deg,#10b981,#34d399)}
+.wa-card{background:var(--glow),var(--card);border:1px solid var(--glow-line);color:var(--ink)}
+.wa-card svg{color:#25d366}
+.wa-card:hover{background:var(--glow),var(--raise)}
+.side-list .is-cur a{background:var(--raise);border-radius:10px}
+.side-list .is-cur .dot{border-color:var(--accent)}
+.tabs a.on{border-color:var(--accent)}
+.prose .note{border-left:3px solid var(--accent);background:var(--soft)}
+.diff .extra{background:light-dark(#ecfdf5,rgb(16 185 129/.15))}
+.result:not(:empty){background:var(--soft);border:1px solid var(--line)}
+.cert{background:var(--glow),var(--card);border:1px solid var(--glow-line);border-radius:20px}
+.cert-k{color:#059669}
+.cert h1{border-bottom-color:#34d399}
+
+/* footer */
+.foot{background:var(--bg);color:var(--muted);border-top:1px solid var(--line)}
+.foot h4,.foot .brand-foot{color:var(--ink)}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--ink)}
+.foot-note{border-top-color:var(--line);color:var(--muted)}
