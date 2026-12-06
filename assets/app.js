@@ -631,6 +631,38 @@ PAGES.legal = async () => {
   main().innerHTML = `<section class="band"><div class="wrap narrow prose"><h1 class="pg-title">${e(t)}</h1>${html}</div></section>`;
 };
 
+/* ---------------- confirm a payment from the tutor's email link ---------------- */
+PAGES.approve = async () => {
+  const pid = Number(param('id')), tok = param('t') || '';
+  const box = (inner) => { main().innerHTML = `<section class="band"><div class="wrap narrow"><div class="card form">${inner}</div></div></section>`; };
+  if (!pid || tok.length < 32) return box('<h1 class="pg-title">Link not valid</h1><p>Open the "Add to Space" button from the payment email again.</p>');
+  const { data: p, error } = await sb.rpc('payment_by_token', { pid, tok });
+  if (error || !p) return box('<h1 class="pg-title">Link not valid</h1><p>This link doesn\'t match a payment. Open the "Add to Space" button from the payment email again, or use the <a href="/admin.html">Tutor panel</a>.</p>');
+  const who = p.email || 'This student';
+  const ph = p.phone && p.phone.startsWith('254') ? '0' + p.phone.slice(3) : (p.phone || '-');
+  const details = `<table class="tbl-a"><tbody>
+    <tr><td>Name</td><td>${e(p.name || '-')}</td></tr><tr><td>Email</td><td>${e(p.email || '-')}</td></tr><tr><td>Phone</td><td class="mono">${e(ph)}</td></tr>
+    <tr><td>Paid for</td><td>${e(label(p.product))}</td></tr><tr><td>Amount</td><td>${ksh(p.amount)}</td></tr>
+    <tr><td>M-Pesa code</td><td class="mono"><strong>${e(p.code)}</strong></td></tr><tr><td>Sent</td><td>${e(new Date(p.created_at).toLocaleString('en-GB'))}</td></tr></tbody></table>`;
+  const done = (st) => box(st === 'paid'
+    ? `<h1 class="pg-title">Added to the Space</h1><p><strong>${e(who)}</strong> now has ${e(label(p.product))} and the members' space. They'll see it next time they open the site.</p>${details}<p><a class="btn" href="/space.html">Open the members' space</a></p>`
+    : `<h1 class="pg-title">Payment rejected</h1><p>The code from <strong>${e(who)}</strong> was rejected. They'll be asked to check the SMS and try again.</p>${details}`);
+  if (p.status !== 'pending') return done(p.status);
+  box(`<h1 class="pg-title">${e(who)} subscribes to ${e(label(p.product))}</h1>
+    <div class="alert alert-info"><p>Check code <strong class="mono">${e(p.code)}</strong> for ${ksh(p.amount)} in your M-Pesa messages before you confirm.</p></div>
+    ${details}<div id="ap-err"></div>
+    <p class="acts"><button class="btn" type="button" data-ok="1">Add to Space</button> <button class="btn btn-ghost" type="button" data-ok="0">Reject</button></p>`);
+  main().addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-ok]'); if (!b) return;
+    const ok = b.dataset.ok === '1';
+    if (!ok && !confirm('Reject the code from ' + who + '?')) return;
+    main().querySelectorAll('[data-ok]').forEach((x) => { x.disabled = true; });
+    const { data: st, error: err } = await sb.rpc('decide_by_token', { pid, tok, approve: ok });
+    if (err) { inlineAlert($('#ap-err'), err.message || 'Could not save. Try again.'); main().querySelectorAll('[data-ok]').forEach((x) => { x.disabled = false; }); return; }
+    done(st);
+  });
+};
+
 /* ---------------- tutor panel ---------------- */
 PAGES.admin = async () => {
   if (!requireLogin()) return;
@@ -671,11 +703,11 @@ PAGES.admin = async () => {
     shell(`<div class="stats"><div><span>${s.students || 0}</span>accounts</div><div><span>${s.full || 0}</span>Full Course</div>
       ${CFG.singleModules.map((m) => `<div><span>${s['m' + m] || 0}</span>Module ${m} only</div>`).join('')}<div><span class="nowrap">${ksh(s.revenue || 0)}</span>confirmed payments</div></div>
       <h2 class="sec-h">Codes waiting for you to check</h2>
-      ${!pending.length ? '<p class="empty">No M-Pesa codes waiting. When students submit a code it shows here: check it against your M-Pesa statement, then approve.</p>'
+      ${!pending.length ? '<p class="empty">No M-Pesa codes waiting. When students submit a code it shows here: check it against your M-Pesa messages, then press Add to Space. You also get an email for each new code.</p>'
         : `<div class="scroll"><table class="tbl-a stack"><thead><tr><th>Student</th><th>For</th><th>Amount</th><th>M-Pesa code</th><th>Sent</th><th></th></tr></thead><tbody>
         ${pending.map((p) => { const n = names[p.user_id] || {}; return `<tr><td>${e(n.name)}<br><small>${e(n.email)} · ${e(phone0(p.phone))}</small></td><td>${e(label(p.product))}</td><td class="num">${ksh(p.amount)}</td>
           <td class="mono">${e(p.mpesa_receipt)}</td><td>${e(new Date(p.created_at).toLocaleString('en-GB'))}</td>
-          <td class="acts"><button class="btn btn-sm" data-decide="${p.id}" data-ok="1">Approve</button> <button class="btn btn-sm btn-ghost" data-decide="${p.id}" data-ok="0">Reject</button></td></tr>`; }).join('')}</tbody></table></div>`}
+          <td class="acts"><button class="btn btn-sm" data-decide="${p.id}" data-ok="1">Add to Space</button> <button class="btn btn-sm btn-ghost" data-decide="${p.id}" data-ok="0">Reject</button></td></tr>`; }).join('')}</tbody></table></div>`}
       <p class="small">When a student pays you directly, open <a href="/admin.html?tab=students">Students</a>, find them and press + to unlock.</p>`);
     main().addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-decide]'); if (!b) return;
@@ -683,7 +715,7 @@ PAGES.admin = async () => {
       const ok = b.dataset.ok === '1';
       const { error } = await sb.rpc('decide_payment', { pid: Number(b.dataset.decide), approve: ok });
       if (error) { alert(error.message); b.disabled = false; return; }
-      flash(ok ? 'Payment approved and access unlocked.' : 'Payment rejected.'); location.reload();
+      flash(ok ? 'Added: the module is unlocked and they can use the members\' space.' : 'Payment rejected.'); location.reload();
     });
   }
 
