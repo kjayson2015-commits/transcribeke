@@ -631,36 +631,59 @@ PAGES.legal = async () => {
   main().innerHTML = `<section class="band"><div class="wrap narrow prose"><h1 class="pg-title">${e(t)}</h1>${html}</div></section>`;
 };
 
-/* ---------------- confirm a payment from the tutor's email link ---------------- */
+/* ---------------- confirm a payment from the tutor's email link (needs the admin key) ---------------- */
 PAGES.approve = async () => {
   const pid = Number(param('id')), tok = param('t') || '';
+  let akey = '';
   const box = (inner) => { main().innerHTML = `<section class="band"><div class="wrap narrow"><div class="card form">${inner}</div></div></section>`; };
+  const errText = (c) => (c === 'nokey' ? 'No admin key is set yet. Log in, open Tutor panel → Settings and set one first.'
+    : c === 'locked' ? 'Too many wrong keys for this link, so it is locked. Confirm this payment from the Tutor panel instead.'
+    : c && c.startsWith('badkey:') ? `Wrong admin key. ${c.split(':')[1]} ${c.split(':')[1] === '1' ? 'try' : 'tries'} left for this link.`
+    : 'This link doesn\'t match a payment. Open the "Add to Space" button from the payment email again, or use the Tutor panel.');
   if (!pid || tok.length < 32) return box('<h1 class="pg-title">Link not valid</h1><p>Open the "Add to Space" button from the payment email again.</p>');
-  const { data: p, error } = await sb.rpc('payment_by_token', { pid, tok });
-  if (error || !p) return box('<h1 class="pg-title">Link not valid</h1><p>This link doesn\'t match a payment. Open the "Add to Space" button from the payment email again, or use the <a href="/admin.html">Tutor panel</a>.</p>');
-  const who = p.email || 'This student';
-  const ph = p.phone && p.phone.startsWith('254') ? '0' + p.phone.slice(3) : (p.phone || '-');
-  const details = `<table class="tbl-a"><tbody>
-    <tr><td>Name</td><td>${e(p.name || '-')}</td></tr><tr><td>Email</td><td>${e(p.email || '-')}</td></tr><tr><td>Phone</td><td class="mono">${e(ph)}</td></tr>
-    <tr><td>Paid for</td><td>${e(label(p.product))}</td></tr><tr><td>Amount</td><td>${ksh(p.amount)}</td></tr>
-    <tr><td>M-Pesa code</td><td class="mono"><strong>${e(p.code)}</strong></td></tr><tr><td>Sent</td><td>${e(new Date(p.created_at).toLocaleString('en-GB'))}</td></tr></tbody></table>`;
-  const done = (st) => box(st === 'paid'
-    ? `<h1 class="pg-title">Added to the Space</h1><p><strong>${e(who)}</strong> now has ${e(label(p.product))} and the members' space. They'll see it next time they open the site.</p>${details}<p><a class="btn" href="/space.html">Open the members' space</a></p>`
-    : `<h1 class="pg-title">Payment rejected</h1><p>The code from <strong>${e(who)}</strong> was rejected. They'll be asked to check the SMS and try again.</p>${details}`);
-  if (p.status !== 'pending') return done(p.status);
-  box(`<h1 class="pg-title">${e(who)} subscribes to ${e(label(p.product))}</h1>
-    <div class="alert alert-info"><p>Check code <strong class="mono">${e(p.code)}</strong> for ${ksh(p.amount)} in your M-Pesa messages before you confirm.</p></div>
-    ${details}<div id="ap-err"></div>
-    <p class="acts"><button class="btn" type="button" data-ok="1">Add to Space</button> <button class="btn btn-ghost" type="button" data-ok="0">Reject</button></p>`);
-  main().addEventListener('click', async (ev) => {
-    const b = ev.target.closest('[data-ok]'); if (!b) return;
-    const ok = b.dataset.ok === '1';
-    if (!ok && !confirm('Reject the code from ' + who + '?')) return;
-    main().querySelectorAll('[data-ok]').forEach((x) => { x.disabled = true; });
-    const { data: st, error: err } = await sb.rpc('decide_by_token', { pid, tok, approve: ok });
-    if (err) { inlineAlert($('#ap-err'), err.message || 'Could not save. Try again.'); main().querySelectorAll('[data-ok]').forEach((x) => { x.disabled = false; }); return; }
-    done(st);
-  });
+  const askKey = (msg) => {
+    box(`<h1 class="pg-title">Enter your admin key</h1><p>Enter your admin key to see this payment and add the student to the Space.</p>
+      <form id="key-form"><div id="key-err"></div><label for="akey">Admin key</label>
+      <input id="akey" name="akey" type="password" autocomplete="off" required>
+      <button class="btn btn-full" type="submit">Continue</button></form>
+      <p class="small">Forgot it? Log in and set a new one in <a href="/admin.html?tab=settings">Tutor panel → Settings</a>.</p>`);
+    if (msg) inlineAlert($('#key-err'), msg);
+    $('#akey').focus();
+    $('#key-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      akey = $('#akey').value;
+      const btn = ev.target.querySelector('button'); btn.disabled = true;
+      const { data: p, error } = await sb.rpc('payment_by_token', { pid, tok, akey });
+      if (error || !p) { btn.disabled = false; return inlineAlert($('#key-err'), 'Could not check the key. Try again.'); }
+      if (p.error) return p.error.startsWith('badkey') ? askKey(errText(p.error)) : box(`<h1 class="pg-title">Can't open this payment</h1><p>${e(errText(p.error))}</p><p><a class="btn" href="/admin.html">Open the Tutor panel</a></p>`);
+      show(p);
+    });
+  };
+  const show = (p) => {
+    const who = p.email || 'This student';
+    const ph = p.phone && p.phone.startsWith('254') ? '0' + p.phone.slice(3) : (p.phone || '-');
+    const details = `<table class="tbl-a"><tbody>
+      <tr><td>Name</td><td>${e(p.name || '-')}</td></tr><tr><td>Email</td><td>${e(p.email || '-')}</td></tr><tr><td>Phone</td><td class="mono">${e(ph)}</td></tr>
+      <tr><td>Paid for</td><td>${e(label(p.product))}</td></tr><tr><td>Amount</td><td>${ksh(p.amount)}</td></tr>
+      <tr><td>M-Pesa code</td><td class="mono"><strong>${e(p.code)}</strong></td></tr><tr><td>Sent</td><td>${e(new Date(p.created_at).toLocaleString('en-GB'))}</td></tr></tbody></table>`;
+    const done = (st) => box(st === 'paid'
+      ? `<h1 class="pg-title">Added to the Space</h1><p><strong>${e(who)}</strong> now has ${e(label(p.product))} and the members' space. They'll see it next time they open the site.</p>${details}<p><a class="btn" href="/space.html">Open the members' space</a></p>`
+      : `<h1 class="pg-title">Payment rejected</h1><p>The code from <strong>${e(who)}</strong> was rejected. They'll be asked to check the SMS and try again.</p>${details}`);
+    if (p.status !== 'pending') return done(p.status);
+    box(`<h1 class="pg-title">${e(who)} subscribes to ${e(label(p.product))}</h1>
+      <div class="alert alert-info"><p>Check code <strong class="mono">${e(p.code)}</strong> for ${ksh(p.amount)} in your M-Pesa messages before you confirm.</p></div>
+      ${details}<div id="ap-err"></div>
+      <p class="acts"><button class="btn" type="button" data-ok="1">Add to Space</button> <button class="btn btn-ghost" type="button" data-ok="0">Reject</button></p>`);
+    main().querySelectorAll('[data-ok]').forEach((b) => b.addEventListener('click', async () => {
+      const ok = b.dataset.ok === '1';
+      if (!ok && !confirm('Reject the code from ' + who + '?')) return;
+      main().querySelectorAll('[data-ok]').forEach((x) => { x.disabled = true; });
+      const { data: r, error: err } = await sb.rpc('decide_by_token', { pid, tok, akey, approve: ok });
+      if (err || !r || r.error) { inlineAlert($('#ap-err'), r && r.error ? errText(r.error) : 'Could not save. Try again.'); main().querySelectorAll('[data-ok]').forEach((x) => { x.disabled = false; }); return; }
+      done(r.status);
+    }));
+  };
+  askKey('');
 };
 
 /* ---------------- tutor panel ---------------- */
@@ -835,7 +858,23 @@ PAGES.admin = async () => {
       <div><label for="s-name">Business name students see on M-Pesa</label><input id="s-name" name="pay_name" value="${e(pub.pay_name || '')}"></div></div>
       <div class="grid2"><div><label for="s-wa">Support WhatsApp number</label><input id="s-wa" name="support_whatsapp" value="${e(pub.support_whatsapp || '')}" placeholder="2547XXXXXXXX"></div>
       <div><label for="s-mail">Support email</label><input id="s-mail" name="support_email" type="email" value="${e(pub.support_email || '')}"></div></div>
-      <button class="btn" type="submit">Save settings</button></form>`);
+      <button class="btn" type="submit">Save settings</button></form>
+      <form class="card form" id="key-form"><h2>Admin key for email links</h2><div id="key-err"></div>
+      <p class="small" id="key-status">Checking…</p>
+      <p>Each payment email has an "Add to Space" button. The page it opens asks for this key, so a forwarded email can't approve anyone. It's stored scrambled: nobody can read it back, so keep it somewhere safe.</p>
+      <div class="grid2"><div><label for="k1">New admin key</label><input id="k1" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div><label for="k2">Type it again</label><input id="k2" type="password" autocomplete="new-password" minlength="8" required></div></div>
+      <button class="btn" type="submit">Save admin key</button></form>`);
+    sb.rpc('admin_key_status').then(({ data }) => { $('#key-status').textContent = data ? 'An admin key is set (last changed ' + new Date(data).toLocaleString('en-GB') + ').' : 'No admin key set yet. Email links won\'t work until you set one.'; });
+    $('#key-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const k1 = $('#k1').value, k2 = $('#k2').value;
+      if (k1.length < 8) return inlineAlert($('#key-err'), 'Use at least 8 characters.');
+      if (k1 !== k2) return inlineAlert($('#key-err'), 'The two keys don\'t match.');
+      const { error } = await sb.rpc('set_admin_key', { new_key: k1 });
+      if (error) return inlineAlert($('#key-err'), error.message);
+      flash('Admin key saved.'); location.reload();
+    });
     const f = $('#set-form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
