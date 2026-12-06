@@ -45,10 +45,10 @@ const humanSize = (b) => { if (!b) return ''; const u = ['B', 'KB', 'MB', 'GB'];
 const KINDS = { video: { label: 'Video', ext: ['mp4', 'webm', 'mov', 'm4v'] }, pdf: { label: 'PDF', ext: ['pdf'] }, doc: { label: 'Word', ext: ['doc', 'docx'] }, audio: { label: 'Audio', ext: ['mp3', 'wav', 'm4a', 'ogg'] } };
 
 function logoSvg() {
-  return '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect x=".5" y=".5" width="31" height="31" rx="9" fill="#0a0a0a" stroke="url(#mk)"/><g fill="#ededed"><rect x="7" y="13" width="3" height="6" rx="1.5"/><rect x="12" y="8" width="3" height="16" rx="1.5"/><rect x="17" y="11" width="3" height="10" rx="1.5"/></g><rect x="22" y="6" width="3" height="20" rx="1.5" fill="#34d399"/></svg>';
+  return '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#E07A5F"/><g fill="#fff"><rect x="7" y="13" width="3" height="6" rx="1.5"/><rect x="12" y="8" width="3" height="16" rx="1.5"/><rect x="17" y="11" width="3" height="10" rx="1.5"/></g><rect x="22" y="6" width="3" height="20" rx="1.5" fill="#F2CC8F"/></svg>';
 }
 function fileIcon(kind) {
-  const c = { video: '#10b981', pdf: '#e5402a', doc: '#3b82f6', audio: '#0b0c10', link: '#10b981' }[kind] || '#0b0c10';
+  const c = { video: '#E07A5F', pdf: '#e5402a', doc: '#5C8DB8', audio: '#2B2927', link: '#81B29A' }[kind] || '#0b0c10';
   const t = { video: 'MP4', pdf: 'PDF', doc: 'DOC', audio: 'MP3', link: 'LINK' }[kind] || 'FILE';
   return '<svg class="ficon" viewBox="0 0 36 44" aria-hidden="true"><path d="M3 1h22l10 10v30a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#fff" stroke="#d5d9e4"/>'
     + '<path d="M25 1v8a2 2 0 0 0 2 2h8" fill="#eef1f7" stroke="#d5d9e4"/><rect x="0" y="24" width="30" height="12" rx="2" fill="' + c + '"/>'
